@@ -1,5 +1,10 @@
-export interface Message {
+export interface User {
   id: string
-  user: string
+  name: string
+}
+
+export interface Message {
+  sender: string
+  receiverId: string
   text: string
 }

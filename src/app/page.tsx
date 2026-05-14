@@ -1,36 +1,59 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Message } from "../types"
+
 import { socket } from "../lib/socket"
+
 import ChatBox from "../components/ChatBox"
-import TypingIndicator from "../components/TypingIndicator"
+
+import Sidebar from "../components/Sidebar"
+
+import {
+  Message,
+  User,
+} from "../types"
 
 export default function ChatPage() {
+
   const [messages, setMessages] =
     useState<Message[]>([])
 
-  const [text, setText] = useState("")
+  const [users, setUsers] =
+    useState<User[]>([])
 
-  const [user, setUser] = useState("")
+  const [selectedUser, setSelectedUser] =
+    useState<User | null>(null)
 
-  const [onlineUsers, setOnlineUsers] =
-    useState(0)
+  const [text, setText] =
+    useState("")
 
-  const [typingUser, setTypingUser] =
+  const [currentUser, setCurrentUser] =
     useState("")
 
   useEffect(() => {
+
     const username =
       localStorage.getItem("chat-user")
 
     if (username) {
-      setUser(username)
+
+      setCurrentUser(username)
+
+      socket.emit("join", username)
     }
+
+    socket.on(
+      "users",
+      (data: User[]) => {
+
+        setUsers(data)
+      }
+    )
 
     socket.on(
       "receive-message",
       (message: Message) => {
+
         setMessages((prev) => [
           ...prev,
           message,
@@ -38,102 +61,114 @@ export default function ChatPage() {
       }
     )
 
-    socket.on(
-      "online-users",
-      (count: number) => {
-        setOnlineUsers(count)
-      }
-    )
-
-    socket.on(
-      "user-typing",
-      (name: string) => {
-        setTypingUser(
-          `${name} is typing...`
-        )
-
-        setTimeout(() => {
-          setTypingUser("")
-        }, 1000)
-      }
-    )
-
     return () => {
-      socket.off("receive-message")
 
-      socket.off("online-users")
+      socket.off("users")
 
-      socket.off("user-typing")
+      socket.off(
+        "receive-message"
+      )
     }
+
   }, [])
 
   const sendMessage = () => {
-    if (!text.trim()) return
 
-    const message: Message = {
-      id: Date.now().toString(),
-      user,
+    if (
+      !text.trim() ||
+      !selectedUser
+    )
+      return
+
+    const message = {
+      sender: currentUser,
+      receiverId:
+        selectedUser.id,
       text,
     }
 
-    socket.emit("send-message", message)
+    socket.emit(
+      "private-message",
+      message
+    )
 
     setText("")
   }
 
-  const handleTyping = () => {
-    socket.emit("typing", user)
-  }
-
   return (
-    <main className="h-screen bg-gray-100 flex justify-center items-center">
-      <div className="w-[500px] bg-white rounded-3xl shadow-xl p-5">
+    <main className="h-screen flex bg-gray-200">
 
-        <div className="flex justify-between mb-4">
-          <h1 className="text-2xl font-bold">
-            Live Chat
+      <Sidebar
+        users={users}
+        currentUser={currentUser}
+        selectedUser={selectedUser}
+        setSelectedUser={
+          setSelectedUser
+        }
+      />
+
+      <div className="flex-1 flex flex-col">
+
+        <div className="bg-white border-b p-4 shadow-sm">
+
+          <h1 className="text-xl font-bold">
+
+            {selectedUser
+              ? selectedUser.name
+              : "Select User"}
+
           </h1>
 
-          <p>
-            Online: {onlineUsers}
-          </p>
         </div>
 
         <ChatBox
-          messages={messages}
-          currentUser={user}
+          messages={messages.filter(
+            (msg) =>
+              selectedUser &&
+              (msg.receiverId ===
+                selectedUser.id ||
+                msg.sender ===
+                  selectedUser.name)
+          )}
+          currentUser={currentUser}
         />
 
-        <TypingIndicator
-          typingUser={typingUser}
-        />
+        {selectedUser && (
 
-        <div className="flex gap-2 mt-3">
-          <input
-            type="text"
-            placeholder="Type message..."
-            className="flex-1 border p-3 rounded-2xl outline-none"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value)
+          <div className="bg-white p-4 flex gap-2 border-t">
 
-              handleTyping()
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                sendMessage()
+            <input
+              type="text"
+              placeholder="Type message..."
+              className="flex-1 border p-3 rounded-2xl outline-none"
+              value={text}
+              onChange={(e) =>
+                setText(
+                  e.target.value
+                )
               }
-            }}
-          />
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter"
+                ) {
+                  sendMessage()
+                }
+              }}
+            />
 
-          <button
-            onClick={sendMessage}
-            className="bg-black text-white px-5 rounded-2xl"
-          >
-            Send
-          </button>
-        </div>
+            <button
+              onClick={sendMessage}
+              className="bg-black text-white px-6 rounded-2xl"
+            >
+              Send
+            </button>
+
+          </div>
+
+        )}
+
       </div>
+
     </main>
   )
 }

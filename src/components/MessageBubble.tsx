@@ -1,37 +1,32 @@
-import { Message } from "@/types"
-
 interface Props {
-  message: Message
-  currentUser: string
+  text: string
+  isOwn: boolean
 }
 
 export default function MessageBubble({
-  message,
-  currentUser,
+  text,
+  isOwn,
 }: Props) {
-  const isMe = message.user === currentUser
 
   return (
     <div
-      className={`mb-3 flex ${
-        isMe
+      className={`flex mb-3 ${
+        isOwn
           ? "justify-end"
           : "justify-start"
       }`}
     >
+
       <div
-        className={`max-w-[70%] px-4 py-2 rounded-2xl ${
-          isMe
-            ? "bg-black text-white"
-            : "bg-gray-200 text-black"
+        className={`px-4 py-2 rounded-2xl max-w-[70%] ${
+          isOwn
+            ? "bg-green-500 text-white"
+            : "bg-gray-300 text-black"
         }`}
       >
-        <p className="text-xs font-bold mb-1">
-          {message.user}
-        </p>
-
-        <p>{message.text}</p>
+        {text}
       </div>
+
     </div>
   )
 }

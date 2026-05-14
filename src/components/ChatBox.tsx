@@ -1,5 +1,4 @@
-import { Message } from "@/types"
-import MessageBubble from "./MessageBubble"
+import { Message } from "../types"
 
 interface Props {
   messages: Message[]
@@ -10,21 +9,46 @@ export default function ChatBox({
   messages,
   currentUser,
 }: Props) {
+
   return (
-    <div className="h-[400px] overflow-y-auto border rounded-2xl p-4 mb-3 bg-gray-50">
-      {messages.length === 0 ? (
-        <p className="text-center text-gray-400 mt-10">
-          No messages yet
-        </p>
-      ) : (
-        messages.map((message) => (
-          <MessageBubble
-            key={message.id}
-            message={message}
-            currentUser={currentUser}
-          />
-        ))
-      )}
+    <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
+
+      {messages.map((msg, index) => {
+
+        const isOwn =
+          msg.sender === currentUser
+
+        return (
+
+          <div
+            key={index}
+            className={`flex mb-3 ${
+              isOwn
+                ? "justify-end"
+                : "justify-start"
+            }`}
+          >
+
+            <div
+              className={`px-4 py-2 rounded-2xl max-w-[70%] ${
+                isOwn
+                  ? "bg-green-500 text-white"
+                  : "bg-gray-300 text-black"
+              }`}
+            >
+
+              <p className="text-xs font-bold mb-1">
+                {msg.sender}
+              </p>
+
+              <p>{msg.text}</p>
+
+            </div>
+
+          </div>
+
+        )
+      })}
     </div>
   )
 }

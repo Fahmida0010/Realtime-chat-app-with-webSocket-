@@ -2,37 +2,64 @@ const { Server } = require("socket.io")
 
 const io = new Server(3001, {
   cors: {
-    origin: "http://localhost:3000",
+    origin: "*",
   },
 })
 
-let onlineUsers = 0
+let users = []
 
 io.on("connection", (socket) => {
+
   console.log("User connected")
 
-  onlineUsers++
+  socket.on("join", (username) => {
 
-  io.emit("online-users", onlineUsers)
-
-  socket.on("send-message", (message) => {
-    io.emit("receive-message", message)
-  })
-
-  socket.on("typing", (name) => {
-    socket.broadcast.emit(
-      "user-typing",
-      name
+    const existingUser = users.find(
+      (u) => u.id === socket.id
     )
+
+    if (!existingUser) {
+
+      users.push({
+        id: socket.id,
+        name: username,
+      })
+    }
+
+    io.emit("users", users)
   })
+
+  socket.on(
+    "private-message",
+    (message) => {
+
+      io.to(
+        message.receiverId
+      ).emit(
+        "receive-message",
+        message
+      )
+
+      io.to(socket.id).emit(
+        "receive-message",
+        message
+      )
+    }
+  )
 
   socket.on("disconnect", () => {
+
+    users = users.filter(
+      (user) =>
+        user.id !== socket.id
+    )
+
+    io.emit("users", users)
+
     console.log("User disconnected")
-
-    onlineUsers--
-
-    io.emit("online-users", onlineUsers)
   })
 })
 
-console.log("Socket server running on port 3001")
+console.log(
+  "Socket server running on port 3001"
+)
